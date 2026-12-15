@@ -179,18 +179,25 @@ export const Badge = ({ status, tone, children }: { status?: string; tone?: stri
     <span className="size-1.5 rounded-full bg-current opacity-70" />{children ?? status}
   </span>
 );
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
+/* Sticker: a fun emoji tile with a white border and shadow, used across the app */
+export function Sticker({ e, size = 52, rotate = 0, className = '' }: { e: string; size?: number; rotate?: number; className?: string }) {
+  return <span aria-hidden className={'rounded-2xl bg-white border-[3px] border-white shadow-lg shadow-blue-900/15 ring-1 ring-slate-200/70 grid place-items-center select-none shrink-0 ' + className} style={{ width: size, height: size, fontSize: size * 0.56, lineHeight: 1, transform: rotate ? `rotate(${rotate}deg)` : undefined }}>{e}</span>;
+}
+const PAGE_STICKERS: [RegExp, string][] = [[/low price/i, '🏷️'], [/price list/i, '📋'], [/sale/i, '🛒'], [/deliver/i, '🚚'], [/stock/i, '📦'], [/product/i, '📺'], [/customer/i, '😊'], [/payment/i, '💳'], [/staff|profile/i, '🧑‍💼'], [/branch/i, '🏬'], [/report/i, '📊'], [/approval/i, '✅'], [/notification/i, '🔔'], [/activity/i, '🕘'], [/setting/i, '⚙️']];
+export function PageHeader({ title, subtitle, actions, sticker }: { title: string; subtitle?: string; actions?: React.ReactNode; sticker?: string }) {
+  const em = sticker || (PAGE_STICKERS.find(([r]) => r.test(title)) || [0, '✨'])[1] as string;
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 mb-3 no-print">
-      <div><h1 className="text-2xl font-bold tracking-tight">{title}</h1>{subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}</div>
+      <div className="flex items-center gap-3.5"><Sticker e={em} size={52} rotate={-6} className="hidden sm:grid" /><div><h1 className="text-2xl font-bold tracking-tight">{title}</h1>{subtitle && <p className="text-sm text-slate-500 mt-0.5">{subtitle}</p>}</div></div>
       <div className="flex flex-wrap gap-2">{actions}</div>
     </div>
   );
 }
 export function EmptyState({ icon: Icon = Inbox, title, message, action }: { icon?: any; title: string; message?: string; action?: React.ReactNode }) {
+  const em = /healthy|nothing waiting|all /i.test(title + ' ' + (message || '')) ? '🎉' : /deliver/i.test(title) ? '🚚' : /sale/i.test(title) ? '🛒' : /stock/i.test(title) ? '📦' : '📭';
   return (
     <div className="flex flex-col items-center text-center py-14 px-6">
-      <div className="size-14 rounded-2xl bg-brand-50 text-brand-600 grid place-items-center mb-4"><Icon size={26} /></div>
+      <Sticker e={em} size={72} rotate={-6} className="mb-4" />
       <h4 className="font-bold">{title}</h4>{message && <p className="text-sm text-slate-500 mt-1 max-w-sm">{message}</p>}{action && <div className="mt-4">{action}</div>}
     </div>
   );

@@ -3,6 +3,7 @@ import { Eye, EyeOff, Lock, User, ShieldCheck, Store, Truck, Users } from 'lucid
 import { useAuth } from '../lib/auth';
 import { Q } from '../lib/store';
 import { Logo } from '../components/Layout';
+import { ProductArt } from '../components/common';
 
 const ACCOUNTS = [
   { u: 'admin', p: 'admin123', label: 'HO Admin', sub: 'Himatnagar', icon: ShieldCheck },
@@ -19,7 +20,7 @@ export default function Login() {
       <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-ink via-slate-900 to-brand-900 text-white p-12 relative overflow-hidden">
         <div className="absolute -right-24 -top-24 size-96 rounded-full bg-brand-500/20 blur-3xl" /><div className="absolute -left-20 bottom-0 size-80 rounded-full bg-brand-600/20 blur-3xl" />
         <div className="flex items-center gap-3 relative"><Logo size={44} /><span className="text-xl font-bold">{company.name}</span></div>
-        <div className="relative"><h1 className="text-4xl font-bold leading-tight">Run every showroom<br />from one simple place.</h1>
+        <div className="relative"><div className="relative h-44 mb-6"><span className="absolute left-0 top-10 rounded-3xl bg-white/95 shadow-2xl shadow-black/30 grid place-items-center" style={{ width: 110, height: 110, transform: 'rotate(-6deg)' }}><ProductArt category="LED TV" size={85} /></span><span className="absolute left-32 top-0 rounded-3xl bg-white/95 shadow-2xl shadow-black/30 grid place-items-center" style={{ width: 84, height: 84, transform: 'rotate(8deg)' }}><ProductArt category="Air Conditioner" size={65} /></span><span className="absolute left-48 top-[72px] rounded-3xl bg-white/95 shadow-2xl shadow-black/30 grid place-items-center" style={{ width: 96, height: 96, transform: 'rotate(-4deg)' }}><ProductArt category="Washing Machine" size={74} /></span><span className="absolute left-[220px] top-2 rounded-3xl bg-white/95 shadow-2xl shadow-black/30 grid place-items-center" style={{ width: 84, height: 84, transform: 'rotate(10deg)' }}><ProductArt category="Refrigerator" size={65} /></span><span className="absolute left-[300px] top-[88px] rounded-3xl bg-white/95 shadow-2xl shadow-black/30 grid place-items-center" style={{ width: 70, height: 70, transform: 'rotate(-10deg)' }}><ProductArt category="Water Purifier" size={54} /></span></div><h1 className="text-4xl font-bold leading-tight">Run every showroom<br />from one simple place.</h1>
           <p className="mt-4 text-slate-300 max-w-md">Sales, approvals, stock, deliveries and payments for Himatnagar and Ranasan — clear, fast and easy for everyone on the team.</p></div>
         <p className="text-sm text-slate-400 relative">{company.tagline}</p>
       </div>

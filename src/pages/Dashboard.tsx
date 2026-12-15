@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Check, Search, CalendarDays, Zap, Package, ListChecks, Users, AlertTriangle, ArrowRight, Boxes, CheckCheck, Clock, IndianRupee, Layers, PackageCheck, PackageSearch, Plus, ShoppingCart, Tag, Truck, TrendingUp, Wallet, Warehouse, ClipboardList, Eye } from 'lucide-react';
-import { Badge, EmptyState, StatCard, Tabs } from '../components/ui';
+import { Badge, EmptyState, StatCard, Sticker, Tabs } from '../components/ui';
 import { Donut, DONUT_COLORS, HBars, SalesArea, Spark } from '../components/charts';
-import { Person } from '../components/common';
+import { Person, ProductThumb, ProductArt } from '../components/common';
 import { useActions } from '../components/actions';
 import { useAuth, inScope } from '../lib/auth';
 import { useVisible } from '../lib/hooks';
@@ -51,7 +51,7 @@ function MainDash() {
       stock: sum(DB.all('stock').filter(s => s.branch === b.id), 'qty'), pdl: DB.all('delivery_requests').filter(r => r.branch === b.id && ['Pending', 'Approved', 'Assigned', 'Out for Delivery'].includes(r.status)).length, all: sum(all), avgDisc: bs.length ? sum(bs, 'discount') / Math.max(1, sum(bs)) * 100 : 0 };
   });
   const top: Record<string, number> = {}; sRange.forEach(s => { top[s.productId] = (top[s.productId] || 0) + s.qty; });
-  const topList = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, v]) => ({ label: Q.productName(id), value: v }));
+  const topList = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, v]) => ({ id, label: Q.productName(id), value: v }));
   const low = stock.filter(s => s.qty <= limit).sort((a, b) => a.qty - b.qty).slice(0, 7);
   const recentReq = reqs.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6);
   const recentDl = dls.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
@@ -94,8 +94,8 @@ function MainDash() {
     <div className="space-y-4">
       <div className="grid lg:grid-cols-[1fr_300px] gap-4">
         <div className="rounded-2xl p-5 bg-gradient-to-r from-brand-50 via-sky-50 to-indigo-100 border border-white shadow-sm flex flex-wrap items-center justify-between gap-3">
-          <div><h1 className="text-3xl font-extrabold tracking-tight text-brand-900">{isBranchView ? `${Q.branchName(scope)} Dashboard` : 'Shree Electronics'}</h1>
-            <p className="font-semibold text-slate-700 mt-1">{isHO && !isBranchView ? 'Head Office · Smart Showroom Management' : `Welcome back, ${user.name.split(' ')[0]} · Better Sales, Better Service`}</p></div>
+          <div className="flex items-center gap-5"><div className="relative w-32 h-20 hidden md:block shrink-0"><Sticker e="📺" size={62} rotate={-8} className="absolute left-0 top-2" /><Sticker e="❄️" size={50} rotate={10} className="absolute left-16 top-0" /><Sticker e="🧺" size={44} rotate={-6} className="absolute left-[72px] top-[38px]" /></div><div><h1 className="text-3xl font-extrabold tracking-tight text-brand-900">{isBranchView ? `${Q.branchName(scope)} Dashboard` : 'Shree Electronics'}</h1>
+            <p className="font-semibold text-slate-700 mt-1">{isHO && !isBranchView ? 'Head Office · Smart Showroom Management' : `Welcome back, ${user.name.split(' ')[0]} · Better Sales, Better Service`}</p></div></div>
           <div className="flex flex-wrap items-center gap-3 no-print">
             <Tabs value={rk} onChange={k => setRk(k as RangeKey)} tabs={rangeTabs.map(([k, l]) => ({ key: k, label: l }))} />
             {rk === 'custom' && <div className="flex items-center gap-2"><input type="date" className="input !w-36" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /><span className="text-slate-400">to</span><input type="date" className="input !w-36" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></div>}
@@ -114,13 +114,20 @@ function MainDash() {
         <BigCard label="Payments Due" value={money(unpaid)} icon={Clock} tone={['from-rose-50 ring-rose-100', 'bg-rose-100 text-rose-600']} caption={`${unpaidCount} bill(s) unpaid`} onClick={() => go('/payments')} />
       </div>
 
+      <div className="card p-4 no-print">
+        <div className="flex items-center justify-between mb-3"><h3 className="font-bold flex items-center gap-2"><Sticker e="🏬" size={34} rotate={-6} />Shop by category</h3><Link to="/stock">View stock</Link></div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">{catSorted.map(([c, q]) => (
+          <button key={c} onClick={() => go('/stock')} className="rounded-2xl bg-slate-50 ring-1 ring-slate-200 hover:ring-brand-500 hover:bg-white hover:shadow-md transition p-3 flex flex-col items-center gap-1.5 text-center"><span className="size-14 rounded-2xl bg-white ring-1 ring-slate-200 shadow-sm grid place-items-center"><ProductArt category={c} size={46} /></span><b className="text-[13px] leading-tight">{c}</b><span className="text-xs text-slate-500">{q} pcs</span></button>))}</div>
+      </div>
+
       <div className="grid xl:grid-cols-[1.5fr_1.1fr_1fr] gap-4">
         <Section title="Sales Overview">{days.length ? <SalesArea data={days} /> : <EmptyState title="No dates selected" />}</Section>
         <Section title="Stock by Category" action={<Link to="/stock">View stock</Link>}>
           {catData.length ? <div className="flex items-center gap-4 flex-wrap justify-center"><Donut data={catData} center={num(totalStock)} sub="Total Pieces" />
             <div className="space-y-2.5 text-sm flex-1 min-w-[140px]">{catData.map((c, i) => <div key={c.name} className="flex items-center gap-2"><span className="size-2.5 rounded-full shrink-0" style={{ background: DONUT_COLORS[i] }} /><span className="flex-1 truncate">{c.name}</span><b>{Math.round(c.value / Math.max(totalStock, 1) * 100)}%</b></div>)}</div></div> : <EmptyState title="No stock yet" />}
         </Section>
-        <Section title="Top Selling Products" action={<Link to="/sales">View all</Link>}>{topList.length ? <HBars data={topList} valueFmt={v => v + ' sold'} /> : <EmptyState title="No sales in this period" />}</Section>
+        <Section title="Top Selling Products" action={<Link to="/sales">View all</Link>}>{topList.length ? <div className="space-y-3">{topList.map((t, i) => (
+          <div key={t.id} className="flex items-center gap-3"><ProductThumb p={Q.product(t.id)} size={42} /><div className="flex-1 min-w-0"><div className="flex justify-between gap-2 text-sm"><b className="truncate">{t.label}</b><span className="text-slate-500 shrink-0">{t.value} sold</span></div><div className="h-1.5 rounded-full bg-slate-100 mt-1.5 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-indigo-500" style={{ width: Math.round(t.value / Math.max(1, topList[0].value) * 100) + '%' }} /></div></div></div>))}</div> : <EmptyState title="No sales in this period" />}</Section>
       </div>
 
       <div className="grid xl:grid-cols-3 gap-4">
