@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
+import bannerImg from '../assets/deliver-banner.png';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Boxes, CheckCheck, Clock, IndianRupee, Layers, PackageCheck, PackageSearch, Plus, ShoppingCart, Tag, Truck, TrendingUp, Wallet, Warehouse, ClipboardList, Eye } from 'lucide-react';
+import { Check, Search, CalendarDays, Zap, Package, ListChecks, Users, AlertTriangle, ArrowRight, Boxes, CheckCheck, Clock, IndianRupee, Layers, PackageCheck, PackageSearch, Plus, ShoppingCart, Tag, Truck, TrendingUp, Wallet, Warehouse, ClipboardList, Eye } from 'lucide-react';
 import { Badge, EmptyState, StatCard, Tabs } from '../components/ui';
-import { GroupBars, HBars, SalesArea } from '../components/charts';
+import { Donut, DONUT_COLORS, HBars, SalesArea, Spark } from '../components/charts';
 import { Person } from '../components/common';
 import { useActions } from '../components/actions';
 import { useAuth, inScope } from '../lib/auth';
@@ -60,83 +61,83 @@ function MainDash() {
   const view = (p: any) => p.t === 'sale' ? A.viewSale(p.id) : p.t === 'lp' ? A.viewLP(p.id) : A.viewDelivery(p.id);
   const unpaid = sum(pays.filter(p => p.paid < p.total), 'total') - sum(pays.filter(p => p.paid < p.total), 'paid');
 
+  // trends (compared with the period just before) and sparkline values
+  const trend = (cur: number, prev: number) => prev ? Math.round((cur - prev) / prev * 100) : null;
+  const shift = (r: any[]) => { const len = +r[1] - +r[0]; return [new Date(+r[0] - len - 1), new Date(+r[0] - 1)] as any; };
+  const tTrend = trend(sum(sToday), sum(sales.filter(s => inRange(s.date, rangeFor('yesterday')))));
+  const mTrend = trend(sum(sMonth), sum(sales.filter(s => inRange(s.date, shift(month)))));
+  const rTrend = trend(sum(sRange), sum(sales.filter(s => inRange(s.date, shift(range)))));
+  const spark = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.now() - (13 - i) * 86400000); const k = ymd(d); return sales.filter(s => ymd(new Date(s.date)) === k).reduce((a, s) => a + s.total, 0); });
+  const catMap: Record<string, number> = {}; stock.forEach(st => { const c = prods.find(p => p.id === st.productId)?.category || 'Other'; catMap[c] = (catMap[c] || 0) + st.qty; });
+  const catSorted = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+  const catData = [...catSorted.slice(0, 4), ['Others', catSorted.slice(4).reduce((a, x) => a + x[1], 0)] as [string, number]].filter(x => x[1] > 0).map(([name, value]) => ({ name, value }));
+  const unpaidCount = pays.filter(p => p.paid < p.total).length;
+  const lowAll = stock.filter(s => s.qty <= limit).length;
+  const logs = DB.all('activity_logs').filter(l => scope === 'ALL' || l.branch === scope || !l.branch).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 4);
+  const pendingItems: [string, number, any, string, string][] = [
+    ['Sale Approvals', pendSale.length, ShoppingCart, 'bg-blue-50 text-blue-600', isHO ? '/approvals' : '/sales'],
+    ['Low Price Requests', pendLP.length, Tag, 'bg-orange-50 text-orange-600', isHO ? '/approvals' : '/lowprice'],
+    ['Delivery Requests', pendDL.length, Truck, 'bg-violet-50 text-violet-600', isHO ? '/approvals' : '/deliveries'],
+    ['Pending Payments', unpaidCount, Wallet, 'bg-emerald-50 text-emerald-600', '/payments'],
+    ['Low Stock Items', lowAll, AlertTriangle, 'bg-rose-50 text-rose-600', '/stock']];
+  const Trend = ({ v }: { v: number | null }) => v === null ? <span className="text-xs text-slate-400 font-semibold">—</span> : <span className={'text-xs font-bold flex items-center gap-0.5 ' + (v >= 0 ? 'text-emerald-600' : 'text-red-500')}>{v >= 0 ? '↑' : '↓'} {Math.abs(v)}%</span>;
+  const BigCard = ({ label, value, icon: I, tint, color, tr, sp, sub, onClick }: any) => (
+    <div onClick={onClick} className={'rounded-2xl border border-white/70 shadow-sm p-3.5 bg-gradient-to-br ' + tint + (onClick ? ' cursor-pointer hover:-translate-y-0.5 hover:shadow-md transition' : '')}>
+      <div className="flex items-center gap-3"><span className={'size-10 rounded-full grid place-items-center shrink-0 bg-white/80 ' + color}><I size={19} /></span>
+        <div className="min-w-0"><p className="text-xs font-semibold text-slate-600 leading-tight">{label}</p><p className="text-lg font-extrabold tracking-tight truncate">{value}</p></div></div>
+      <div className="flex items-end justify-between mt-2 h-9 gap-2">{sp ? <><Trend v={tr} /><Spark values={spark} color={sp} /></> : <p className="text-xs text-slate-500 font-medium">{sub}</p>}</div>
+    </div>);
+  const today_ = new Date();
+  const QUICK: any[] = [['New Sale Request', ShoppingCart, 'bg-blue-50/80 text-blue-500', () => A.newSale()], ['Low Price Request', Tag, 'bg-emerald-50/80 text-emerald-500', () => A.newLP()], ['Delivery Request', Truck, 'bg-violet-50/80 text-violet-500', () => A.newDelivery()],
+    ['View Stock', Package, 'bg-orange-50/80 text-orange-500', () => go('/stock')], ['View Price List', ListChecks, 'bg-teal-50/80 text-teal-500', () => go('/pricelist')], ['Add Customer', Users, 'bg-indigo-50/80 text-indigo-500', () => go('/customers')]];
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-bold tracking-tight">{isBranchView ? `${Q.branchName(scope)} Dashboard` : 'Head Office Dashboard'}</h1>
-          <p className="text-sm text-slate-500 mt-0.5">{isHO && isBranchView ? 'Viewing one branch. Use the branch menu at the top to switch.' : `Welcome back, ${user.name.split(' ')[0]}. Here is how the business is doing.`}</p></div>
-        {isBranchView && <div className="flex flex-wrap gap-2">
-          <button className="btn btn-primary" onClick={() => A.newSale()}><Plus size={16} />New Sale Request</button>
-          <button className="btn btn-ghost" onClick={() => A.newLP()}><Tag size={16} />Low Price Request</button>
-          <button className="btn btn-ghost" onClick={() => A.newDelivery()}><Truck size={16} />Delivery Request</button>
-          <button className="btn btn-ghost" onClick={() => go('/stock')}><Warehouse size={16} />View Stock</button>
-          <button className="btn btn-ghost" onClick={() => go('/pricelist')}><ClipboardList size={16} />Price List</button></div>}
+    <div className="space-y-4">
+      <div className="grid lg:grid-cols-[1fr_300px] gap-4">
+        <div className="rounded-2xl p-5 bg-gradient-to-r from-brand-50 via-sky-50 to-indigo-100 border border-white shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div><h1 className="text-3xl font-extrabold tracking-tight text-brand-900">{isBranchView ? `${Q.branchName(scope)} Dashboard` : 'Shree Electronics'}</h1>
+            <p className="font-semibold text-slate-700 mt-1">{isHO && !isBranchView ? 'Head Office · Smart Showroom Management' : `Welcome back, ${user.name.split(' ')[0]} · Better Sales, Better Service`}</p></div>
+          <div className="flex flex-wrap items-center gap-3 no-print">
+            <Tabs value={rk} onChange={k => setRk(k as RangeKey)} tabs={rangeTabs.map(([k, l]) => ({ key: k, label: l }))} />
+            {rk === 'custom' && <div className="flex items-center gap-2"><input type="date" className="input !w-36" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /><span className="text-slate-400">to</span><input type="date" className="input !w-36" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></div>}
+          </div>
+        </div>
+        <div className="card p-5 flex items-center gap-4"><span className="size-12 rounded-xl bg-brand-50 text-brand-600 grid place-items-center"><CalendarDays size={24} /></span>
+          <div><p className="text-sm font-semibold text-brand-600">Today's Date</p><p className="text-xl font-extrabold">{today_.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p><p className="text-sm text-slate-500">{today_.toLocaleDateString('en-GB', { weekday: 'long' })}</p></div></div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 no-print">
-        <Tabs value={rk} onChange={k => setRk(k as RangeKey)} tabs={rangeTabs.map(([k, l]) => ({ key: k, label: l }))} />
-        {rk === 'custom' && <div className="flex items-center gap-2"><input type="date" className="input !w-40" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /><span className="text-slate-400">to</span><input type="date" className="input !w-40" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></div>}
+      <div className="grid sm:grid-cols-3 xl:grid-cols-6 gap-3">
+        <BigCard label="Total Sales Today" value={money(sum(sToday))} icon={IndianRupee} tint="from-white to-emerald-100/70" color="text-emerald-600" tr={tTrend} sp="#10b981" />
+        <BigCard label="Monthly Sales" value={money(sum(sMonth))} icon={TrendingUp} tint="from-white to-orange-100/70" color="text-orange-600" tr={mTrend} sp="#f97316" />
+        <BigCard label="Total Sales Amount" value={money(sum(sRange))} icon={Wallet} tint="from-white to-violet-100/70" color="text-violet-600" tr={rTrend} sp="#8b5cf6" />
+        <BigCard label={isBranchView ? 'Available Stock' : 'Total Stock'} value={num(totalStock) + ' pcs'} icon={Boxes} tint="from-white to-sky-100/70" color="text-sky-600" sub={`NLC ${num(nlcStock)} · Other ${num(totalStock - nlcStock)}`} onClick={() => go('/stock')} />
+        <BigCard label="Pending Approvals" value={pendSale.length + pendLP.length + pendDL.length} icon={CheckCheck} tint="from-white to-amber-100/70" color="text-amber-600" sub={`${pendSale.length} sale · ${pendLP.length} price · ${pendDL.length} delivery`} onClick={() => go(isHO ? '/approvals' : '/sales')} />
+        <BigCard label="Pending Payments" value={money(unpaid)} icon={Clock} tint="from-white to-rose-100/70" color="text-rose-600" sub={`${unpaidCount} bill(s) unpaid`} onClick={() => go('/payments')} />
       </div>
 
-      <div className="grid sm:grid-cols-2 xl:grid-cols-5 gap-4">
-        <StatCard label="Total Sales Today" value={money(sum(sToday))} sub={`${sToday.length} sale(s)`} icon={IndianRupee} tone="blue" />
-        <StatCard label="Monthly Sales" value={money(sum(sMonth))} sub={`${sMonth.length} sale(s) this month`} icon={TrendingUp} tone="green" />
-        <StatCard label="Total Sales Amount" value={money(sum(sRange))} sub={`${sRange.length} sale(s) in selected dates`} icon={Wallet} tone="violet" />
-        <StatCard label={isBranchView ? 'Pending Sale Requests' : 'Pending Sale Approvals'} value={pendSale.length} icon={ShoppingCart} tone="amber" onClick={() => go(isHO ? '/approvals' : '/sales')} />
-        <StatCard label="Pending Low Price Requests" value={pendLP.length} icon={Tag} tone="amber" onClick={() => go(isHO ? '/approvals' : '/lowprice')} />
-        <StatCard label="Pending Delivery Requests" value={pendDL.length} icon={Truck} tone="amber" onClick={() => go(isHO ? '/approvals' : '/deliveries')} />
-        {isHO && !isBranchView && <StatCard label="Total Products" value={num(prods.length)} icon={PackageSearch} tone="slate" onClick={() => go('/products')} />}
-        <StatCard label={isBranchView ? 'Available Stock' : 'Total Stock'} value={num(totalStock)} sub="pieces" icon={Boxes} tone="blue" onClick={() => go('/stock')} />
-        {isHO && <StatCard label="NLC Stock" value={num(nlcStock)} icon={Layers} tone="violet" />}
-        <StatCard label={isBranchView ? 'Stock Without NLC' : 'Available Stock Without NLC'} value={num(totalStock - nlcStock)} icon={PackageCheck} tone="green" />
-        {isBranchView && <StatCard label="Pending Payments" value={money(unpaid)} icon={Clock} tone="red" onClick={() => go('/payments')} />}
-      </div>
-
-      {isHO && !isBranchView && <div className="grid md:grid-cols-2 gap-4">
-        {branchStats.map(({ b, count, amount, pending, stock: st, pdl }) => (
-          <div key={b.id} className="card p-5 cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition" onClick={() => { setBranchFilter(b.id); }}>
-            <div className="flex items-center justify-between mb-4"><div><p className="font-bold text-lg">{b.name}</p><p className="text-xs text-slate-500">{b.type}</p></div><span className="text-sm font-semibold text-brand-600 flex items-center gap-1">Open dashboard<ArrowRight size={14} /></span></div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-sm">
-              {[['Total Sales', count], ['Sales Amount', money(amount)], ['Pending Requests', pending], ['Available Stock', st], ['Pending Deliveries', pdl]].map(([l, v]) => <div key={l as string} className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] text-slate-500 font-semibold">{l}</p><p className="font-bold mt-0.5">{v}</p></div>)}</div>
-          </div>))}
-      </div>}
-
-      <div className="grid xl:grid-cols-3 gap-4">
-        <Section title="Sales Overview" className="xl:col-span-2">{days.length ? <SalesArea data={days} /> : <EmptyState title="No dates selected" />}</Section>
-        {isBranchView ? <Section title="Top Selling Products">{topList.length ? <HBars data={topList} valueFmt={v => v + ' sold'} /> : <EmptyState title="No sales in this period" />}</Section>
-          : <Section title="Branch-wise Sales"><GroupBars data={branchStats.map(x => ({ label: x.b.name, 'Sales Amount': x.amount }))} keys={['Sales Amount']} /></Section>}
-      </div>
-
-      <div className="grid xl:grid-cols-2 gap-4">
-        <Section title="Pending Approvals" action={isHO && <Link to="/approvals">Open Approval Center</Link>}>
-          {pend.length === 0 ? <EmptyState icon={CheckCheck} title="Nothing waiting" message="All requests have been handled." /> :
-            <div className="divide-y divide-slate-100">{pend.map(p => (
-              <button key={p.id} onClick={() => view(p)} className="w-full text-left py-3 flex items-center gap-3 hover:bg-slate-50 -mx-2 px-2 rounded-lg">
-                <span className={'size-9 rounded-lg grid place-items-center shrink-0 ' + (p.t === 'sale' ? 'bg-brand-50 text-brand-600' : p.t === 'lp' ? 'bg-amber-50 text-amber-600' : 'bg-violet-50 text-violet-600')}>{p.t === 'sale' ? <ShoppingCart size={17} /> : p.t === 'lp' ? <Tag size={17} /> : <Truck size={17} />}</span>
-                <span className="flex-1 min-w-0"><span className="block text-sm font-semibold truncate">{p.id} · {p.customerName}</span><span className="block text-xs text-slate-500 truncate">{Q.productName(p.productId)} · {Q.branchName(p.branch)} · {ago(p.createdAt)}</span></span>
-                {p.amt > 0 && <b className="text-sm">{money(p.amt)}</b>}</button>))}</div>}
+      <div className="grid xl:grid-cols-[1.5fr_1.1fr_1fr] gap-4">
+        <Section title="Sales Overview">{days.length ? <SalesArea data={days} /> : <EmptyState title="No dates selected" />}</Section>
+        <Section title="Stock by Category" action={<Link to="/stock">View stock</Link>}>
+          {catData.length ? <div className="flex items-center gap-4 flex-wrap justify-center"><Donut data={catData} center={num(totalStock)} sub="Total Pieces" />
+            <div className="space-y-2.5 text-sm flex-1 min-w-[140px]">{catData.map((c, i) => <div key={c.name} className="flex items-center gap-2"><span className="size-2.5 rounded-full shrink-0" style={{ background: DONUT_COLORS[i] }} /><span className="flex-1 truncate">{c.name}</span><b>{Math.round(c.value / Math.max(totalStock, 1) * 100)}%</b></div>)}</div></div> : <EmptyState title="No stock yet" />}
         </Section>
-        <Section title="Recent Sale Requests" action={<Link to="/sales">View all</Link>}>
-          {recentReq.length === 0 ? <EmptyState title="No sale requests yet" /> : <div className="divide-y divide-slate-100">{recentReq.map(r => (
-            <button key={r.id} onClick={() => A.viewSale(r.id)} className="w-full text-left py-3 flex items-center gap-3 hover:bg-slate-50 -mx-2 px-2 rounded-lg">
-              <span className="flex-1 min-w-0"><span className="block text-sm font-semibold truncate">{r.customerName}</span><span className="block text-xs text-slate-500 truncate">{r.id} · {Q.productName(r.productId)}{!isBranchView && ' · ' + Q.branchName(r.branch)}</span></span>
-              <span className="text-right"><b className="text-sm block">{money(r.total)}</b><Badge status={r.status} /></span></button>))}</div>}
-        </Section>
+        <Section title="Top Selling Products" action={<Link to="/sales">View all</Link>}>{topList.length ? <HBars data={topList} valueFmt={v => v + ' sold'} /> : <EmptyState title="No sales in this period" />}</Section>
       </div>
 
       <div className="grid xl:grid-cols-3 gap-4">
-        <Section title="Recent Deliveries" action={<Link to="/deliveries">View all</Link>}>
-          {recentDl.length === 0 ? <EmptyState title="No deliveries yet" /> : <div className="space-y-3">{recentDl.map(d => (
-            <button key={d.id} onClick={() => A.viewDelivery(d.id)} className="w-full text-left flex items-center gap-3"><span className="flex-1 min-w-0"><span className="block text-sm font-semibold truncate">{d.customerName}</span><span className="block text-xs text-slate-500 truncate">{Q.productName(d.productId)} · {fmtDate(d.date)}</span></span><Badge status={d.status} /></button>))}</div>}
+        <Section title="Recent Activities" action={isHO && <Link to="/activity">View All</Link>}>
+          {logs.length === 0 ? <EmptyState title="No activity yet" /> : <div className="space-y-3">{logs.map(l => (
+            <div key={l.id} className="flex items-center gap-3"><span className="size-9 rounded-full bg-brand-50 text-brand-600 grid place-items-center shrink-0"><Zap size={16} /></span>
+              <span className="min-w-0"><span className="block text-sm font-bold truncate">{l.action}</span><span className="block text-xs text-slate-500 truncate">{l.userName} · {l.module} · {ago(l.at)}</span></span></div>))}</div>}
         </Section>
-        <Section title="Low Stock Alerts" action={<Link to="/stock">View stock</Link>}>
-          {low.length === 0 ? <EmptyState icon={PackageCheck} title="Stock looks healthy" /> : <div className="space-y-3">{low.map(s => (
-            <div key={s.id} className="flex items-center gap-3"><AlertTriangle size={16} className={s.qty === 0 ? 'text-red-500' : 'text-amber-500'} /><span className="flex-1 min-w-0"><span className="block text-sm font-semibold truncate">{Q.productName(s.productId)}</span>{!isBranchView && <span className="block text-xs text-slate-500">{Q.branchName(s.branch)}</span>}</span><Badge status={stockBadge(s.qty)}>{s.qty} left</Badge></div>))}</div>}
+        <Section title="Pending Items" action={<Link to={isHO ? '/approvals' : '/sales'}>View All</Link>}>
+          <div className="divide-y divide-slate-100">{pendingItems.map(([l, n, I, t, to]) => (
+            <button key={l} onClick={() => go(to)} className="w-full flex items-center gap-3 py-2 hover:bg-slate-50 -mx-2 px-2 rounded-lg text-left"><span className={'size-8 rounded-lg grid place-items-center ' + t}><I size={16} /></span><span className="flex-1 text-sm font-medium">{l}</span><span className={'min-w-7 text-center rounded-full px-2 py-0.5 text-xs font-bold ' + t}>{n}</span></button>))}</div>
         </Section>
-        {isBranchView ? <Section title="Current Price List" action={<Link to="/pricelist">View all</Link>}>
-          <div className="space-y-3">{DB.all('price_list').slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 6).map(p => (
-            <div key={p.id} className="flex items-center justify-between gap-3 text-sm"><span className="truncate font-semibold">{Q.productName(p.productId)}</span><b>{money(p.price)}</b></div>))}</div>
-        </Section> : <Section title="Top Selling Products">{topList.length ? <HBars data={topList} valueFmt={v => v + ' sold'} /> : <EmptyState title="No sales in this period" />}</Section>}
+        <Section title="Quick Actions">
+          <div className="grid grid-cols-3 gap-2.5">{QUICK.map(([l, I, t, fn]) => (
+            <button key={l} onClick={fn} className={'rounded-2xl p-2 flex flex-col items-center justify-center gap-1.5 text-center min-h-[84px] transition hover:-translate-y-0.5 hover:shadow-md ' + t}><I size={26} strokeWidth={1.8} /><span className="text-[12px] font-bold leading-tight text-ink">{l}</span></button>))}</div>
+        </Section>
       </div>
 
       {!isBranchView && <Section title="Branch Performance">
@@ -149,25 +150,63 @@ function MainDash() {
 
 function DeliveryDash() {
   const { user } = useAuth(); const go = useNavigate(); const A = useActions();
+  const [q, setQ] = useState('');
   const mine = DB.all('delivery_requests').filter((d: any) => d.staffId === user.id);
   const todayStr = ymd(new Date());
-  const act = mine.filter(d => ['Assigned', 'Out for Delivery'].includes(d.status)).sort((a, b) => a.date.localeCompare(b.date));
-  const doneToday = mine.filter(d => d.status === 'Delivered' && ymd(new Date(d.deliveredAt)) === todayStr).length;
+  const wk = rangeFor('week'); const len = +wk[1] - +wk[0]; const prevWk: any = [new Date(+wk[0] - len - 1), new Date(+wk[0] - 1)];
+  const todayList = mine.filter(d => d.date === todayStr || ymd(new Date(d.date)) === todayStr);
+  const delivered = mine.filter(d => d.status === 'Delivered');
+  const pending = mine.filter(d => d.status === 'Assigned');
+  const outFor = mine.filter(d => d.status === 'Out for Delivery');
+  const thisWeek = mine.filter(d => inRange(d.date, wk)), lastWeek = mine.filter(d => inRange(d.date, prevWk));
+  const delThis = delivered.filter(d => inRange(d.deliveredAt || d.date, wk)).length, delLast = delivered.filter(d => inRange(d.deliveredAt || d.date, prevWk)).length;
+  const pct = (c: number, p: number) => p ? Math.round((c - p) / p * 100) : 0;
+  const Chip = ({ v }: { v: number }) => <span className={'inline-flex items-center gap-1 text-xs font-bold rounded-md px-2 py-0.5 ' + (v >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600')}>{v >= 0 ? '↑' : '↓'} {Math.abs(v)}%</span>;
+  const base = pending.length + outFor.length ? [...outFor, ...pending] : mine.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const needle = q.trim().toLowerCase();
+  const list = base.filter(d => !needle || [d.id, d.customerName, Q.productName(d.productId), d.status].join(' ').toLowerCase().includes(needle)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const Card = ({ label, value, icon: I, tint, ring, color, foot }: any) => (
+    <div className={'rounded-2xl border shadow-md shadow-blue-900/5 p-4 bg-gradient-to-br ' + tint + ' ' + ring}>
+      <div className="flex items-start gap-4"><span className={'size-12 rounded-full grid place-items-center shrink-0 shadow-sm ' + color}><I size={24} /></span>
+        <div><p className="text-sm font-semibold text-slate-700">{label}</p><p className="text-3xl font-extrabold leading-tight">{value}</p></div></div>
+      <div className="mt-2 h-6 flex items-center">{foot}</div>
+    </div>);
+  const steps: [string, number][] = [['Assigned', pending.length], ['Out for Delivery', outFor.length], ['Delivered', delivered.length]];
   return (
-    <div className="space-y-6">
-      <div><h1 className="text-2xl font-bold">Hello, {user.name.split(' ')[0]}</h1><p className="text-sm text-slate-500">Your delivery work at a glance.</p></div>
-      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard label="To Deliver" value={mine.filter(d => d.status === 'Assigned').length} icon={Truck} tone="violet" />
-        <StatCard label="Out for Delivery" value={mine.filter(d => d.status === 'Out for Delivery').length} icon={PackageCheck} tone="amber" />
-        <StatCard label="Delivered Today" value={doneToday} icon={CheckCheck} tone="green" />
-        <StatCard label="Total Delivered" value={mine.filter(d => d.status === 'Delivered').length} icon={Boxes} tone="blue" />
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h1 className="text-3xl font-extrabold tracking-tight text-[#0b1230]">Welcome Back, {user.name.split(' ')[0]}!</h1><p className="text-base text-slate-700 mt-0.5">Your Delivery Dashboard</p></div>
+        <div className="relative w-full sm:w-80"><Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" /><input className="w-full h-11 rounded-full bg-blue-50/80 border border-blue-100 pl-10 pr-4 text-sm outline-none focus:bg-white focus:ring-4 focus:ring-brand-100" placeholder="Search my deliveries..." value={q} onChange={e => setQ(e.target.value)} /></div>
       </div>
-      <Section title="Next Deliveries" action={<Link to="/mydeliveries">Open My Deliveries</Link>}>
-        {act.length === 0 ? <EmptyState icon={Truck} title="No deliveries right now" message="New deliveries assigned to you will show here." /> :
-          <div className="divide-y divide-slate-100">{act.slice(0, 6).map(d => (
-            <button key={d.id} onClick={() => A.viewDelivery(d.id)} className="w-full text-left py-3 flex items-center gap-3 hover:bg-slate-50 -mx-2 px-2 rounded-lg">
-              <span className="flex-1 min-w-0"><span className="block font-semibold truncate">{d.customerName}</span><span className="block text-xs text-slate-500 truncate">{Q.productName(d.productId)} · {fmtDate(d.date)} · {d.time}</span></span><Badge status={d.status} /></button>))}</div>}
-      </Section>
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <Card label="Today Deliveries" value={todayList.length} icon={Truck} tint="from-blue-50 to-sky-100/60" ring="border-blue-200" color="bg-blue-100 text-blue-600" foot={<Chip v={0} />} />
+        <Card label="Completed" value={delivered.length} icon={CheckCheck} tint="from-emerald-50 to-teal-100/60" ring="border-emerald-200" color="bg-emerald-100 text-emerald-600" foot={<Chip v={pct(delThis, delLast)} />} />
+        <Card label="Pending" value={pending.length + outFor.length} icon={Clock} tint="from-orange-50 to-amber-100/70" ring="border-orange-200" color="bg-orange-100 text-orange-500" foot={<button className="text-xs font-bold text-brand-600" onClick={() => go('/mydeliveries')}>View All →</button>} />
+        <Card label="This Week" value={thisWeek.length} icon={CalendarDays} tint="from-violet-50 to-indigo-100/60" ring="border-violet-200" color="bg-violet-100 text-violet-600" foot={<Chip v={pct(thisWeek.length, lastWeek.length)} />} />
+      </div>
+      <div className="grid xl:grid-cols-[1.75fr_1fr] gap-4">
+        <div className="card p-5">
+          <div className="flex items-center justify-between mb-3"><h3 className="text-lg font-extrabold">My Assigned Deliveries</h3><Link to="/mydeliveries">View All</Link></div>
+          {list.length === 0 ? <EmptyState icon={Truck} title="No deliveries right now" message="New deliveries assigned to you will show here." /> :
+            <div className="overflow-x-auto"><table className="rt w-full"><thead><tr className="bg-slate-50/80">{['ID', 'Customer', 'Product', 'Date', 'Status'].map(h => <th key={h} className="th !text-slate-800 !normal-case !text-sm">{h}</th>)}</tr></thead>
+              <tbody className="divide-y divide-slate-100">{list.map(d => (
+                <tr key={d.id} onClick={() => A.viewDelivery(d.id)} className="cursor-pointer hover:bg-slate-50"><td data-label="ID" className="td !text-sm">{d.id}</td><td data-label="Customer" className="td !text-sm font-medium">{d.customerName}</td><td data-label="Product" className="td !text-sm">{Q.productName(d.productId)}</td><td data-label="Date" className="td !text-sm">{fmtDate(d.date)}</td><td data-label="Status" className="td"><span className={'inline-block rounded-full px-3 py-1 text-xs font-semibold ' + (d.status === 'Delivered' ? 'bg-emerald-100 text-emerald-700' : d.status === 'Out for Delivery' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700')}>{d.status === 'Assigned' ? 'Pending' : d.status}</span></td></tr>))}</tbody></table></div>}
+        </div>
+        <div className="rounded-2xl overflow-hidden shadow-md shadow-blue-900/5 border border-white bg-blue-50"><img src={bannerImg} alt="Deliver Happiness to Every Customer" className="w-full h-full object-cover" /></div>
+      </div>
+      <div className="grid xl:grid-cols-[1.75fr_1fr] gap-4">
+        <div className="card p-5">
+          <h3 className="text-lg font-extrabold mb-4">Delivery Status Overview</h3>
+          <div className="flex items-start justify-between px-6 relative">
+            <div className="absolute left-[17%] right-[17%] top-5 h-0.5 rounded bg-gradient-to-r from-teal-600 to-sky-300" />
+            {steps.map(([l, n]) => <div key={l} className="relative z-10 flex flex-col items-center gap-2 w-1/3"><span className="size-10 rounded-full bg-teal-600 text-white grid place-items-center shadow-md"><Check size={20} /></span><span className="text-sm font-bold" title={n + ' delivery(s)'}>{l}</span></div>)}
+          </div>
+        </div>
+        <div className="card p-5">
+          <h3 className="text-lg font-extrabold mb-4">Quick Links</h3>
+          <div className="grid grid-cols-2 gap-3"><button className="btn btn-primary !h-11 !rounded-lg !text-sm" onClick={() => go('/mydeliveries')}>Update Delivery</button><button className="btn btn-ghost !h-11 !rounded-lg !text-sm !border-2 !border-brand-200 !text-brand-700 !bg-blue-50/50" onClick={() => go('/history')}>View History</button></div>
+        </div>
+      </div>
     </div>
   );
 }

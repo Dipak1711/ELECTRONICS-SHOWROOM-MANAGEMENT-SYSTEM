@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis, Area, AreaChart } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis, Area, AreaChart, Pie, PieChart } from 'recharts';
 import { money } from '../lib/utils';
 
 const C = ['#2563eb', '#0ea5e9', '#8b5cf6', '#10b981', '#f59e0b'];
@@ -40,6 +40,30 @@ export function HBars({ data, valueFmt = (v: number) => String(v) }: { data: { l
         <div key={d.label}><div className="flex justify-between text-sm mb-1"><span className="font-semibold truncate pr-2">{d.label}</span><span className="text-slate-600 font-semibold shrink-0">{valueFmt(d.value)}</span></div>
           <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${(d.value / max) * 100}%`, background: C[i % C.length] }} /></div></div>
       ))}
+    </div>
+  );
+}
+
+export function Spark({ values, color = '#3b82f6' }: { values: number[]; color?: string }) {
+  const w = 110, h = 38, max = Math.max(1, ...values), n = Math.max(values.length - 1, 1);
+  const pts = values.map((v, i) => [(i / n) * w, h - 3 - (v / max) * (h - 8)]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  return (
+    <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="min-w-0 flex-1 max-w-[120px]">
+      <path d={`${line} L${w} ${h} L0 ${h} Z`} fill={color} opacity="0.12" /><path d={line} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+export const DONUT_COLORS = ['#2563eb', '#f59e0b', '#8b5cf6', '#10b981', '#cbd5e1'];
+export function Donut({ data, center, sub, size = 170 }: { data: { name: string; value: number }[]; center: string; sub: string; size?: number }) {
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <PieChart width={size} height={size}>
+        <Pie data={data} dataKey="value" innerRadius={size * 0.34} outerRadius={size * 0.48} paddingAngle={2} startAngle={90} endAngle={-270} stroke="none">
+          {data.map((_, i) => <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />)}
+        </Pie>
+      </PieChart>
+      <div className="absolute inset-0 grid place-items-center text-center pointer-events-none"><div><p className="text-xl font-bold leading-tight">{center}</p><p className="text-[11px] text-slate-500">{sub}</p></div></div>
     </div>
   );
 }
