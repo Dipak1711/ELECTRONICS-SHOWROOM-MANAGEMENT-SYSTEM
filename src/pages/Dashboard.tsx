@@ -80,11 +80,11 @@ function MainDash() {
     ['Pending Payments', unpaidCount, Wallet, 'bg-emerald-50 text-emerald-600', '/payments'],
     ['Low Stock Items', lowAll, AlertTriangle, 'bg-rose-50 text-rose-600', '/stock']];
   const Trend = ({ v }: { v: number | null }) => v === null ? <span className="text-xs text-slate-400 font-semibold">—</span> : <span className={'text-xs font-bold flex items-center gap-0.5 ' + (v >= 0 ? 'text-emerald-600' : 'text-red-500')}>{v >= 0 ? '↑' : '↓'} {Math.abs(v)}%</span>;
-  const BigCard = ({ label, value, icon: I, tint, color, tr, sp, sub, onClick }: any) => (
-    <div onClick={onClick} className={'rounded-2xl border border-white/70 shadow-sm p-3.5 bg-gradient-to-br ' + tint + (onClick ? ' cursor-pointer hover:-translate-y-0.5 hover:shadow-md transition' : '')}>
-      <div className="flex items-center gap-3"><span className={'size-10 rounded-full grid place-items-center shrink-0 bg-white/80 ' + color}><I size={19} /></span>
-        <div className="min-w-0"><p className="text-xs font-semibold text-slate-600 leading-tight">{label}</p><p className="text-lg font-extrabold tracking-tight truncate">{value}</p></div></div>
-      <div className="flex items-end justify-between mt-2 h-9 gap-2">{sp ? <><Trend v={tr} /><Spark values={spark} color={sp} /></> : <p className="text-xs text-slate-500 font-medium">{sub}</p>}</div>
+  const BigCard = ({ label, value, icon: I, tone, caption, onClick }: any) => (
+    <div onClick={onClick} className={'rounded-2xl p-4 bg-gradient-to-br to-white ring-1 shadow-sm min-w-0 transition ' + tone[0] + (onClick ? ' cursor-pointer hover:-translate-y-0.5 hover:shadow-md' : '')}>
+      <div className="flex items-center gap-2 min-w-0"><span className={'size-8 rounded-lg grid place-items-center shrink-0 ' + tone[1]}><I size={16} /></span><p className="text-sm font-semibold text-slate-600 truncate">{label}</p></div>
+      <p className="text-2xl font-bold tracking-tight text-slate-900 mt-2.5 truncate">{value}</p>
+      <p className="text-xs text-slate-500 mt-1 truncate">{caption}</p>
     </div>);
   const today_ = new Date();
   const QUICK: any[] = [['New Sale Request', ShoppingCart, 'bg-blue-50/80 text-blue-500', () => A.newSale()], ['Low Price Request', Tag, 'bg-emerald-50/80 text-emerald-500', () => A.newLP()], ['Delivery Request', Truck, 'bg-violet-50/80 text-violet-500', () => A.newDelivery()],
@@ -105,13 +105,13 @@ function MainDash() {
           <div><p className="text-sm font-semibold text-brand-600">Today's Date</p><p className="text-xl font-extrabold">{today_.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p><p className="text-sm text-slate-500">{today_.toLocaleDateString('en-GB', { weekday: 'long' })}</p></div></div>
       </div>
 
-      <div className="grid sm:grid-cols-3 xl:grid-cols-6 gap-3">
-        <BigCard label="Total Sales Today" value={money(sum(sToday))} icon={IndianRupee} tint="from-white to-emerald-100/70" color="text-emerald-600" tr={tTrend} sp="#10b981" />
-        <BigCard label="Monthly Sales" value={money(sum(sMonth))} icon={TrendingUp} tint="from-white to-orange-100/70" color="text-orange-600" tr={mTrend} sp="#f97316" />
-        <BigCard label="Total Sales Amount" value={money(sum(sRange))} icon={Wallet} tint="from-white to-violet-100/70" color="text-violet-600" tr={rTrend} sp="#8b5cf6" />
-        <BigCard label={isBranchView ? 'Available Stock' : 'Total Stock'} value={num(totalStock) + ' pcs'} icon={Boxes} tint="from-white to-sky-100/70" color="text-sky-600" sub={`NLC ${num(nlcStock)} · Other ${num(totalStock - nlcStock)}`} onClick={() => go('/stock')} />
-        <BigCard label="Pending Approvals" value={pendSale.length + pendLP.length + pendDL.length} icon={CheckCheck} tint="from-white to-amber-100/70" color="text-amber-600" sub={`${pendSale.length} sale · ${pendLP.length} price · ${pendDL.length} delivery`} onClick={() => go(isHO ? '/approvals' : '/sales')} />
-        <BigCard label="Pending Payments" value={money(unpaid)} icon={Clock} tint="from-white to-rose-100/70" color="text-rose-600" sub={`${unpaidCount} bill(s) unpaid`} onClick={() => go('/payments')} />
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <BigCard label="Sales Today" value={money(sum(sToday))} icon={IndianRupee} tone={['from-emerald-50 ring-emerald-100', 'bg-emerald-100 text-emerald-600']} caption={`${sToday.length} sale(s)`} />
+        <BigCard label="Monthly Sales" value={money(sum(sMonth))} icon={TrendingUp} tone={['from-amber-50 ring-amber-100', 'bg-amber-100 text-amber-600']} caption={`${sMonth.length} sale(s)`} />
+        <BigCard label="Total Sales" value={money(sum(sRange))} icon={Wallet} tone={['from-violet-50 ring-violet-100', 'bg-violet-100 text-violet-600']} caption={`${sRange.length} sale(s)`} />
+        <BigCard label={isBranchView ? 'Stock Available' : 'Total Stock'} value={num(totalStock) + ' pcs'} icon={Boxes} tone={['from-sky-50 ring-sky-100', 'bg-sky-100 text-sky-600']} caption={`${num(nlcStock)} NLC · ${num(totalStock - nlcStock)} other`} onClick={() => go('/stock')} />
+        <BigCard label="Approvals" value={pendSale.length + pendLP.length + pendDL.length} icon={CheckCheck} tone={['from-orange-50 ring-orange-100', 'bg-orange-100 text-orange-600']} caption="Waiting for approval" onClick={() => go(isHO ? '/approvals' : '/sales')} />
+        <BigCard label="Payments Due" value={money(unpaid)} icon={Clock} tone={['from-rose-50 ring-rose-100', 'bg-rose-100 text-rose-600']} caption={`${unpaidCount} bill(s) unpaid`} onClick={() => go('/payments')} />
       </div>
 
       <div className="grid xl:grid-cols-[1.5fr_1.1fr_1fr] gap-4">
