@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import bannerImg from '../assets/deliver-banner.png';
 import { useNavigate } from 'react-router-dom';
-import { Check, Search, CalendarDays, Zap, Package, ListChecks, Users, AlertTriangle, ArrowRight, Boxes, CheckCheck, Clock, IndianRupee, Layers, PackageCheck, PackageSearch, Plus, ShoppingCart, Tag, Truck, TrendingUp, Wallet, Warehouse, ClipboardList, Eye } from 'lucide-react';
+import { MapPin, Check, Search, CalendarDays, Zap, Package, ListChecks, Users, AlertTriangle, ArrowRight, Boxes, CheckCheck, Clock, IndianRupee, Layers, PackageCheck, PackageSearch, Plus, ShoppingCart, Tag, Truck, TrendingUp, Wallet, Warehouse, ClipboardList, Eye } from 'lucide-react';
 import { Badge, EmptyState, StatCard, Tabs } from '../components/ui';
 import { Donut, DONUT_COLORS, HBars, SalesArea, Spark } from '../components/charts';
 import { Person } from '../components/common';
@@ -192,7 +191,23 @@ function DeliveryDash() {
               <tbody className="divide-y divide-slate-100">{list.map(d => (
                 <tr key={d.id} onClick={() => A.viewDelivery(d.id)} className="cursor-pointer hover:bg-slate-50"><td data-label="ID" className="td !text-sm">{d.id}</td><td data-label="Customer" className="td !text-sm font-medium">{d.customerName}</td><td data-label="Product" className="td !text-sm">{Q.productName(d.productId)}</td><td data-label="Date" className="td !text-sm">{fmtDate(d.date)}</td><td data-label="Status" className="td"><span className={'inline-block rounded-full px-3 py-1 text-xs font-semibold ' + (d.status === 'Delivered' ? 'bg-emerald-100 text-emerald-700' : d.status === 'Out for Delivery' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700')}>{d.status === 'Assigned' ? 'Pending' : d.status}</span></td></tr>))}</tbody></table></div>}
         </div>
-        <div className="rounded-2xl overflow-hidden shadow-md shadow-blue-900/5 border border-white bg-blue-50"><img src={bannerImg} alt="Deliver Happiness to Every Customer" className="w-full h-full object-cover" /></div>
+        <div className="relative rounded-2xl overflow-hidden min-h-[240px] p-5 bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 border border-white shadow-md shadow-blue-900/5">
+          <span className="absolute -right-8 -top-10 size-36 rounded-full bg-white/60" /><span className="absolute -left-6 bottom-0 size-28 rounded-full bg-white/50" />
+          <div className="relative grid grid-cols-[auto_1fr] items-center gap-3 h-full">
+            <div className="relative w-[170px] h-[200px] shrink-0">
+              <span className="rounded-3xl bg-white border-[5px] border-white shadow-xl shadow-blue-900/20 grid place-items-center select-none ring-1 ring-slate-200/70 absolute left-0 top-6 size-[104px] text-[62px] -rotate-6">🚚</span>
+              <span className="rounded-3xl bg-white border-[5px] border-white shadow-xl shadow-blue-900/20 grid place-items-center select-none ring-1 ring-slate-200/70 absolute left-[88px] top-0 size-16 text-[36px] rotate-12">📦</span>
+              <span className="rounded-3xl bg-white border-[5px] border-white shadow-xl shadow-blue-900/20 grid place-items-center select-none ring-1 ring-slate-200/70 absolute left-[96px] top-[84px] size-[72px] text-[42px] rotate-6">😄</span>
+              <span className="rounded-3xl bg-white border-[5px] border-white shadow-xl shadow-blue-900/20 grid place-items-center select-none ring-1 ring-slate-200/70 absolute left-[6px] top-[132px] size-16 text-[34px] rotate-12">🎁</span>
+              <span className="rounded-3xl bg-white border-[5px] border-white shadow-xl shadow-blue-900/20 grid place-items-center select-none ring-1 ring-slate-200/70 absolute left-[92px] top-[160px] size-12 text-[26px] -rotate-12">⭐</span>
+            </div>
+            <div className="flex flex-col items-center text-center gap-4">
+              <h3 className="text-xl font-extrabold leading-snug text-[#0b1a4a]">Deliver Happiness<br />to Every Customer</h3>
+              <span className="size-12 rounded-full bg-teal-600 text-white grid place-items-center shadow-lg ring-4 ring-white"><Check size={24} strokeWidth={3} /></span>
+              <span className="rounded-full bg-white px-3.5 py-1 text-xs font-bold text-brand-700 shadow-sm ring-1 ring-slate-200">{pending.length + outFor.length} to deliver now</span>
+            </div>
+          </div>
+        </div>
       </div>
       <div className="grid xl:grid-cols-[1.75fr_1fr] gap-4">
         <div className="card p-5">
