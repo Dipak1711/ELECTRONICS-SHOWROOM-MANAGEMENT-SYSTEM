@@ -66,6 +66,7 @@ export default function Products() {
     const r = await ui.confirm({ title: 'Delete this product?', message: `${p.brand} ${p.model} and its stock will be removed.`, confirmText: 'Delete', tone: 'danger' });
     if (r.ok) tryRun(ui, () => deleteProduct(p.id), 'Product deleted');
   };
+  if (edit !== null) return <ProductForm key={edit || 'new'} id={edit || undefined} onClose={() => setEdit(null)} />;
   return (
     <>
       <PageHeader title="Products" subtitle="Add and manage all products sold in the showrooms." actions={<button className="btn btn-primary" onClick={() => setEdit('')}><Plus size={17} />Add Product</button>} />
