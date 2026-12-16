@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BarChart3, Bell, Building2, CheckCheck, ChevronLeft, CreditCard, LayoutDashboard, LogOut, Menu, PackageSearch, Settings, ShoppingCart, Store, Tag, Truck, UserCircle, Users, Warehouse, Zap, ClipboardList, Contact, History } from 'lucide-react';
+import { Activity, BarChart3, Bell, Building2, CheckCheck, ChevronLeft, CreditCard, LayoutDashboard, LogOut, ChevronDown, Check, Menu, PackageSearch, Settings, ShoppingCart, Store, Tag, Truck, UserCircle, Users, Warehouse, Zap, ClipboardList, Contact, History } from 'lucide-react';
 import { useAuth, ROLE_LABEL } from '../lib/auth';
 import { DB, Q, notificationsFor } from '../lib/store';
 import { ago, cn } from '../lib/utils';
@@ -37,8 +37,18 @@ function useNav(): NavItem[] {
   ];
 }
 
+const SWITCH = [
+  { u: 'admin', p: 'admin123', label: 'HO Admin', sub: 'Himatnagar' },
+  { u: 'manager.hmt', p: 'manager123', label: 'Branch Manager', sub: 'Himatnagar' },
+  { u: 'manager.rns', p: 'manager123', label: 'Branch Manager', sub: 'Ranasan' },
+  { u: 'staff.hmt', p: 'staff123', label: 'Branch Staff', sub: 'Himatnagar' },
+  { u: 'staff.rns', p: 'staff123', label: 'Branch Staff', sub: 'Ranasan' },
+  { u: 'delivery.hmt', p: 'delivery123', label: 'Delivery Staff', sub: 'Himatnagar' },
+  { u: 'delivery.rns', p: 'delivery123', label: 'Delivery Staff', sub: 'Ranasan' }
+];
+
 export default function Shell({ children }: { children: React.ReactNode }) {
-  const { user, can, logout, isHO, scope, setBranchFilter, branchFilter } = useAuth();
+  const { user, can, logout, login, isHO, scope, setBranchFilter, branchFilter } = useAuth();
   const nav = useNav().filter(n => can(n.page));
   const [open, setOpen] = useState(false); const [mini, setMini] = useState(false);
   const [bell, setBell] = useState(false); const [prof, setProf] = useState(false);
@@ -88,8 +98,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <div className="relative">
               <button className="flex items-center gap-2.5 pl-1 pr-2 h-10 rounded-xl hover:bg-slate-100" onClick={() => { setProf(!prof); setBell(false); }}>
                 <span className="size-9 rounded-full bg-brand-600 text-white grid place-items-center font-bold text-sm">{user.name.split(' ').map((x: string) => x[0]).slice(0, 2).join('')}</span>
-                <span className="hidden md:block text-left leading-tight"><span className="block text-sm font-bold">{user.name}</span><span className="block text-[11px] text-slate-500">{ROLE_LABEL[user.role]}</span></span></button>
-              {prof && <div className="absolute right-0 mt-2 w-52 card shadow-2xl anim-pop p-1.5">
+                <span className="hidden md:block text-left leading-tight"><span className="block text-sm font-bold">{user.name}</span><span className="block text-[11px] text-slate-500">{ROLE_LABEL[user.role]}</span></span><ChevronDown size={16} className="hidden md:block text-slate-500" /></button>
+              {prof && <div className="absolute right-0 mt-2 w-64 card shadow-2xl anim-pop p-1.5">
+                <p className="px-3 pt-1.5 pb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">Switch role</p>
+                {SWITCH.map(a => { const cur = user.username?.toLowerCase() === a.u; return <button key={a.u} className="w-full flex items-center justify-between gap-2 px-3 h-10 rounded-lg text-sm hover:bg-slate-100" onClick={() => { if (!cur && !login(a.u, a.p, true)) go('/dashboard'); setProf(false); }}>
+                  <span className="text-left"><span className="font-semibold">{a.label}</span> <span className="text-xs text-slate-500">· {a.sub}</span></span>{cur && <Check size={16} className="text-brand-600" />}</button>; })}
+                <div className="my-1.5 border-t border-slate-100" />
                 <button className="w-full flex items-center gap-2.5 px-3 h-10 rounded-lg text-sm font-semibold hover:bg-slate-100" onClick={() => go('/profile')}><UserCircle size={17} />My Profile</button>
                 <button className="w-full flex items-center gap-2.5 px-3 h-10 rounded-lg text-sm font-semibold text-red-600 hover:bg-red-50" onClick={logout}><LogOut size={17} />Log out</button></div>}
             </div>
