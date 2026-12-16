@@ -21,7 +21,7 @@ export default function Deliveries() {
     <>
       <PageHeader title={isHO ? 'Delivery Management' : 'Delivery Requests'} subtitle="Only confirmed sales can be sent for delivery." actions={<button className="btn btn-primary" onClick={() => A.newDelivery()}><Plus size={17} />New Delivery Request</button>} />
       <Toolbar tabs={<Tabs value={tab} onChange={setTab} tabs={tabs.map(k => ({ key: k, label: k === 'all' ? 'All' : k, count: k === 'all' ? all.length : all.filter(r => r.status === k).length }))} />} q={q} setQ={setQ} placeholder="Search by ID, sale, customer or product" />
-      <DataTable rows={rows} onRowClick={r => A.viewDelivery(r.id)} empty={<EmptyState icon={Truck} title="No deliveries found" message="Confirm a sale first, then create a delivery request." />}
+      <DataTable defaultView="cards" rows={rows} onRowClick={r => A.viewDelivery(r.id)} empty={<EmptyState icon={Truck} title="No deliveries found" message="Confirm a sale first, then create a delivery request." />}
         cols={[
           { h: 'Delivery', cell: r => <Person name={r.id} sub={'Sale ' + r.saleId} /> },
           { h: 'Branch', hide: scope !== 'ALL', cell: r => Q.branchName(r.branch) },

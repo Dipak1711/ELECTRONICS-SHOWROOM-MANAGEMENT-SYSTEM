@@ -65,7 +65,7 @@ export default function StockPage() {
         { h: 'Date', cell: m => fmtDateTime(m.date) }, { h: 'Reference', cell: m => <span className="font-mono text-xs">{m.ref}</span> }, { h: 'Type', cell: m => <Badge tone={m.qty > 0 ? 'green' : 'amber'}>{m.type}</Badge> },
         { h: 'Product', cell: m => Q.productName(m.productId) }, { h: 'Branch', cell: m => Q.branchName(m.branch) }, { h: 'Quantity', cell: m => <b className={m.qty > 0 ? 'text-emerald-600' : 'text-red-600'}>{m.qty > 0 ? '+' : ''}{m.qty}</b> },
         { h: 'Balance', cell: m => m.after }, { h: 'By', cell: m => Q.userName(m.by) }, { h: 'Note', cell: m => <span className="text-xs text-slate-500">{m.note}</span> }]} /> :
-        <DataTable rows={rows} empty={<EmptyState icon={PackageX} title="No stock found" message="Try changing the filters." />} cols={[
+        <DataTable defaultView="cards" rows={rows} empty={<EmptyState icon={PackageX} title="No stock found" message="Try changing the filters." />} cols={[
           { h: 'Product', cell: s => <ProductCell pid={s.productId} /> }, { h: 'Brand', cell: s => Q.product(s.productId).brand }, { h: 'Model', cell: s => Q.product(s.productId).model },
           { h: 'Branch', hide: scope !== 'ALL', cell: s => Q.branchName(s.branch) }, { h: 'Stock', cell: s => <b className="text-base">{s.qty}</b> },
           { h: 'NLC Status', cell: s => <Badge status={nlcOf(s.productId) ? 'NLC' : 'Non-NLC'} /> }, { h: 'Availability', cell: s => <Badge status={stockBadge(s.qty, limit)} /> }]} />}

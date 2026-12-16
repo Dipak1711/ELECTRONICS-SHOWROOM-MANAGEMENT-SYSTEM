@@ -71,7 +71,7 @@ export default function Customers() {
     <>
       <PageHeader title="Customers" subtitle="Everyone who has bought from the showrooms." actions={<button className="btn btn-primary" onClick={() => setEdit('')}><Plus size={17} />Add Customer</button>} />
       <Toolbar q={q} setQ={setQ} placeholder="Search by name, mobile or ID" />
-      <DataTable rows={rows} onRowClick={(c: any) => setView(c.id)} empty={<EmptyState icon={Contact} title="No customers found" />} cols={[
+      <DataTable defaultView="cards" rows={rows} onRowClick={(c: any) => setView(c.id)} empty={<EmptyState icon={Contact} title="No customers found" />} cols={[
         { h: 'Customer', cell: (c: any) => <Person name={c.name} sub={c.id} /> }, { h: 'Mobile', cell: (c: any) => <Person name={c.mobile} sub={c.altMobile} /> },
         { h: 'Branch', cell: (c: any) => Q.branchName(c.branch) }, { h: 'Purchases', cell: (c: any) => stats(c.id).count }, { h: 'Total Amount', cell: (c: any) => <b>{money(stats(c.id).amount)}</b> },
         { h: 'Last Purchase', cell: (c: any) => fmtDate(stats(c.id).last) },

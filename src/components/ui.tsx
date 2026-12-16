@@ -1,5 +1,6 @@
+import { createPortal } from 'react-dom';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { ArrowLeft, X, Check, AlertTriangle, Info, Search, ChevronDown, Inbox } from 'lucide-react';
+import { ArrowLeft, X, Check, AlertTriangle, Info, Search, ChevronDown, Inbox, LayoutGrid, Table as TableIcon } from 'lucide-react';
 import { cn, TONES } from '../lib/utils';
 
 /* ---------- toast + confirm ---------- */
@@ -233,42 +234,79 @@ export function SearchBox({ value, onChange, placeholder = 'Search...' }: { valu
 const STICKY_TH = 'md:sticky md:right-0 md:z-10 md:bg-slate-50 md:shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)]';
 const STICKY_TD = 'md:sticky md:right-0 md:z-10 md:bg-white md:group-hover:bg-slate-50 md:shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] md:whitespace-nowrap';
 export interface Col<T = any> { h: string; cell: (r: T) => React.ReactNode; cls?: string; hide?: boolean }
-export function DataTable<T = any>({ cols, rows, empty, pageSize = 10, rowKey, onRowClick }: { cols: Col<T>[]; rows: T[]; empty?: React.ReactNode; pageSize?: number; rowKey?: (r: T, i: number) => string; onRowClick?: (r: T) => void }) {
+type ViewMode = 'table' | 'cards';
+const VIEW_KEY = () => 'showroom_view:' + (typeof window !== 'undefined' ? window.location.hash.split('?')[0] : '');
+export function DataTable<T = any>({ cols, rows, empty, pageSize = 10, rowKey, onRowClick, defaultView = 'table', card }: { cols: Col<T>[]; rows: T[]; empty?: React.ReactNode; pageSize?: number; rowKey?: (r: T, i: number) => string; onRowClick?: (r: T) => void; defaultView?: ViewMode; card?: (r: T) => React.ReactNode }) {
   const [page, setPage] = useState(0);
+  const [view, setViewState] = useState<ViewMode>(() => { try { const v = localStorage.getItem(VIEW_KEY()) as ViewMode; if (v === 'table' || v === 'cards') return v; } catch { /* ignore */ } return defaultView; });
+  const setView = (v: ViewMode) => { setViewState(v); setPage(0); try { localStorage.setItem(VIEW_KEY(), v); } catch { /* ignore */ } };
   useEffect(() => { setPage(0); }, [rows.length]);
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById('view-slot')); });
+  const size = view === 'cards' ? 9 : pageSize;
+  const pages = Math.max(1, Math.ceil(rows.length / size));
   const cur = Math.min(page, pages - 1);
-  const vis = rows.slice(cur * pageSize, cur * pageSize + pageSize);
+  const vis = rows.slice(cur * size, cur * size + size);
   const c = cols.filter(x => !x.hide);
   if (!rows.length) return <div className="card">{empty || <EmptyState title="Nothing to show" message="No records match your search or filters." />}</div>;
+  const click = (r: T) => onRowClick ? (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('button,a,input,select,textarea')) onRowClick(r); } : undefined;
+  /* a card is built automatically from the table columns: title, status, product, details, actions */
+  const actionCol = c.find(x => x.h === 'Actions');
+  const statusCol = c.find(x => x.h === 'Status' || x.h === 'Availability');
+  const titleCol = c[0];
+  const productCol = c.find(x => x.h === 'Product' && x !== titleCol);
+  const rest = c.filter(x => x !== actionCol && x !== statusCol && x !== productCol && x !== titleCol);
+  const Card = ({ r }: { r: T }) => (
+    <div onClick={click(r)} className={cn('card p-4 flex flex-col gap-3 transition', onRowClick && 'cursor-pointer hover:shadow-lg hover:-translate-y-0.5 hover:border-brand-200')}>
+      <div className="flex items-start justify-between gap-2"><div className="min-w-0 font-bold">{titleCol.cell(r)}</div>{statusCol && <div className="shrink-0">{statusCol.cell(r)}</div>}</div>
+      {card ? card(r) : <>
+        {productCol && <div className="rounded-xl bg-slate-50 ring-1 ring-slate-100 p-2.5 min-w-0">{productCol.cell(r)}</div>}
+        {rest.length > 0 && <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-sm">{rest.slice(0, 8).map((o, i) => <div key={i} className="min-w-0"><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{o.h}</dt><dd className="font-medium break-words">{o.cell(r)}</dd></div>)}</dl>}
+      </>}
+      {actionCol && <div className="flex justify-end pt-2 mt-auto border-t border-slate-100">{actionCol.cell(r)}</div>}
+    </div>);
+  const toggle = (
+    <div className={cn('no-print', !slot && 'flex justify-end mb-2')}><div className="inline-flex p-1 rounded-xl bg-slate-100 gap-0.5 h-10 items-center">
+      {([['table', 'Table', TableIcon], ['cards', 'Cards', LayoutGrid]] as any[]).map(([k, l, I]) => (
+        <button key={k} onClick={() => setView(k)} className={cn('px-3 h-8 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition', view === k ? 'bg-white text-brand-700 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-ink')}><I size={14} />{l}</button>))}
+    </div></div>);
+  const Pager = () => (
+    <div className={cn('flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm text-slate-600 no-print', view === 'table' ? 'border-t border-slate-100' : 'mt-3')}>
+      <span>Showing <b>{cur * size + 1}–{Math.min(rows.length, cur * size + size)}</b> of <b>{rows.length}</b></span>
+      {pages > 1 && <div className="flex items-center gap-1">
+        <button className="btn btn-ghost btn-sm" disabled={cur === 0} onClick={() => setPage(cur - 1)}>Previous</button>
+        {Array.from({ length: pages }, (_, i) => i).filter(i => i === 0 || i === pages - 1 || Math.abs(i - cur) <= 1).map((i, k, arr) => (
+          <React.Fragment key={i}>
+            {k > 0 && i - arr[k - 1] > 1 && <span className="px-1 text-slate-400">…</span>}
+            <button onClick={() => setPage(i)} className={cn('size-8 rounded-lg text-xs font-semibold transition', i === cur ? 'bg-brand-600 text-white' : 'hover:bg-slate-100')}>{i + 1}</button>
+          </React.Fragment>
+        ))}
+        <button className="btn btn-ghost btn-sm" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)}>Next</button>
+      </div>}
+    </div>);
   return (
-    <div className="card overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="rt w-full">
-          <thead><tr className="border-b border-slate-100">{c.map((x, i) => <th key={i} className={cn('th', x.cls, x.h === 'Actions' && STICKY_TH)}>{x.h}</th>)}</tr></thead>
-          <tbody className="divide-y divide-slate-100">
-            {vis.map((r, i) => (
-              <tr key={rowKey ? rowKey(r, i) : (r as any).id ?? i} className={cn('group hover:bg-slate-50/70 transition-colors', onRowClick && 'cursor-pointer hover:bg-brand-50/50')}
-                onClick={onRowClick ? e => { if (!(e.target as HTMLElement).closest('button,a,input,select,textarea')) onRowClick(r); } : undefined}>
-                {c.map((x, j) => <td key={j} data-label={x.h} className={cn('td', x.cls, x.h === 'Actions' && STICKY_TD)}>{x.cell(r)}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {rows.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 border-t border-slate-100 text-sm text-slate-600 no-print">
-          <span>Showing <b>{cur * pageSize + 1}–{Math.min(rows.length, cur * pageSize + pageSize)}</b> of <b>{rows.length}</b></span>
-          {pages > 1 && <div className="flex items-center gap-1">
-            <button className="btn btn-ghost btn-sm" disabled={cur === 0} onClick={() => setPage(cur - 1)}>Previous</button>
-            {Array.from({ length: pages }, (_, i) => i).filter(i => i === 0 || i === pages - 1 || Math.abs(i - cur) <= 1).map((i, k, arr) => (
-              <React.Fragment key={i}>
-                {k > 0 && i - arr[k - 1] > 1 && <span className="px-1 text-slate-400">…</span>}
-                <button onClick={() => setPage(i)} className={cn('size-8 rounded-lg text-xs font-semibold transition', i === cur ? 'bg-brand-600 text-white' : 'hover:bg-slate-100')}>{i + 1}</button>
-              </React.Fragment>
-            ))}
-            <button className="btn btn-ghost btn-sm" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)}>Next</button>
-          </div>}
+    <div>
+      {slot ? createPortal(toggle, slot) : toggle}
+      {view === 'cards' ? (
+        <>
+          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">{vis.map((r, i) => <Card key={rowKey ? rowKey(r, i) : (r as any).id ?? i} r={r} />)}</div>
+          <Pager />
+        </>
+      ) : (
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="rt w-full">
+              <thead><tr className="border-b border-slate-100">{c.map((x, i) => <th key={i} className={cn('th', x.cls, x.h === 'Actions' && STICKY_TH)}>{x.h}</th>)}</tr></thead>
+              <tbody className="divide-y divide-slate-100">
+                {vis.map((r, i) => (
+                  <tr key={rowKey ? rowKey(r, i) : (r as any).id ?? i} className={cn('group hover:bg-slate-50/70 transition-colors', onRowClick && 'cursor-pointer hover:bg-brand-50/50')} onClick={click(r)}>
+                    {c.map((x, j) => <td key={j} data-label={x.h} className={cn('td', x.cls, x.h === 'Actions' && STICKY_TD)}>{x.cell(r)}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager />
         </div>
       )}
     </div>

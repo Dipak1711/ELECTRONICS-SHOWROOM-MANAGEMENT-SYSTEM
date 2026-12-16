@@ -27,7 +27,7 @@ export default function Approvals() {
       <Toolbar tabs={<Tabs value={tab} onChange={setTab} tabs={[{ key: 'sale', label: 'Sale Approvals', count: cnt('sale') }, { key: 'lp', label: 'Low Price Approvals', count: cnt('lp') }, { key: 'dl', label: 'Delivery Approvals', count: cnt('dl') }]} />} q={q} setQ={setQ} placeholder="Search request, customer or product">
         <Filter label="Status" value={st} onChange={v => setSt(v || 'pending')} options={[{ value: 'pending', label: 'Waiting for decision' }, { value: 'done', label: 'Decided' }, { value: 'all', label: 'All' }]} all="Waiting for decision" />
       </Toolbar>
-      <DataTable rows={rows} onRowClick={view} empty={<EmptyState icon={CheckCheck} title="All caught up" message="There are no requests in this list." />}
+      <DataTable defaultView="cards" rows={rows} onRowClick={view} empty={<EmptyState icon={CheckCheck} title="All caught up" message="There are no requests in this list." />}
         cols={[
           { h: 'Request ID', cell: r => <b>{r.id}</b> },
           { h: 'Branch', cell: r => Q.branchName(r.branch) },

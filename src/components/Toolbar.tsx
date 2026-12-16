@@ -8,19 +8,16 @@ export function Toolbar({ q, setQ, placeholder, children, tabs }: { q: string; s
   const active = !!q || kidList.some(k => k?.props?.onChange && k.props.value);
   const clear = () => { setQ(''); kidList.forEach(k => k?.props?.onChange && k.props.value && k.props.onChange('')); };
   const clearBtn = active && <button className="btn btn-ghost h-10 text-red-600 hover:bg-red-50" onClick={clear}><FilterX size={16} />Clear</button>;
-  if (tabs) return (
-    <div className="card p-2.5 my-3 flex flex-wrap items-center justify-between gap-3 no-print">
-      <div className="min-w-0 max-w-full">{tabs}</div>
-      <div className="flex flex-wrap items-center gap-3 ml-auto">
-        <div className="w-full sm:w-72"><SearchBox value={q} onChange={setQ} placeholder={placeholder} /></div>
-        {children}{clearBtn}
-      </div>
-    </div>
-  );
+  const slot = <span id="view-slot" className="ml-auto" />;
+  const row = (
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="flex-1 min-w-[240px]"><SearchBox value={q} onChange={setQ} placeholder={placeholder} /></div>
+      {children}{clearBtn}{slot}
+    </div>);
   return (
-    <div className="flex flex-wrap items-center gap-3 my-3 no-print">
-      <div className="flex-1 min-w-[240px] max-w-lg"><SearchBox value={q} onChange={setQ} placeholder={placeholder} /></div>
-      {children}{clearBtn}
+    <div className="card p-3 my-3 no-print">
+      {tabs && <div className="mb-3 pb-3 border-b border-slate-100 overflow-x-auto">{tabs}</div>}
+      {row}
     </div>
   );
 }
